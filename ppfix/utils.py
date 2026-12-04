@@ -81,6 +81,16 @@ def meta2attr(metadata, field, component):
                 field.set_property('variant_id', variant_map[runid])
         globals.append('variant_id')
 
+        # Other [simulations] mappings (e.g. creators) are keyed by variant_id.
+        variant_id = field.get_property('variant_id', None)
+        for key in metadata['simulations']:
+            if key == 'ensemble' or variant_id is None:
+                continue
+            mapping = _metadata_mapping(metadata['simulations'], key)
+            if variant_id in mapping:
+                field.set_property(key, mapping[variant_id])
+                globals.append(key)
+
 
     return globals
 

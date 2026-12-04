@@ -104,6 +104,31 @@ def test_applies_metadata_before_writing_sea_ice_fields():
     assert writes[0][1] == 'output.nc'
 
 
+def test_rechunks_atmosphere_fields_with_um_chunking():
+    field = cf.example_field(1)
+
+    with patch.object(rechunk_file.cf, 'read', return_value=[field]), patch.object(
+        rechunk_file.cf, 'write'
+    ), patch.object(rechunk_file, 'get_umchunking', return_value=None) as umchunking:
+        rechunk_file.rechunk_existing_netcdf(
+            'input.nc', 'output.nc', metadata(), 'model_atmos', {}
+        )
+
+    umchunking.assert_called_once_with(field)
+    assert field.get_property('nominal_resolution') == '10 km'
+
+
+def test_assigns_variant_specific_simulation_metadata():
+    field = cf.example_field(1)
+    meta = metadata()
+    meta['simulations']['creators'] = "{'r1i1f1p1': 'A N Other', 'r2i1f1p1': 'Someone'}"
+
+    globals = fix_atmosphere.meta2attr(meta, field, 'model_atmos')
+
+    assert field.get_property('creators') == 'A N Other'
+    assert 'creators' in globals
+
+
 def test_assigns_variant_id_from_simulations_ensemble_mapping():
     field = cf.example_field(1)
 
