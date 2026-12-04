@@ -1,4 +1,5 @@
 import ast
+import re
 
 
 def _clean_metadata_value(value):
@@ -28,7 +29,7 @@ def meta2output(metadata):
     write_kwargs = {}
     if 'output' in metadata.sections():
         print(f'Using output section from metadata for write options: {metadata["output"]}')
-        expected = ['compress', 'single', 'dataset_chunks']
+        expected = ['compress', 'single', 'dataset_chunks', 'remove_properties']
         for key, value in metadata['output'].items():
             if key not in expected:
                 print(f'Warning: unexpected key "{key}" in output section of metadata; ignoring it.')
@@ -81,8 +82,32 @@ def meta2attr(metadata, field, component):
                 field.set_property('variant_id', variant_map[runid])
         globals.append('variant_id')
 
+        # Other [simulations] mappings (e.g. creators) are keyed by variant_id.
+        variant_id = field.get_property('variant_id', None)
+        for key in metadata['simulations']:
+            if key == 'ensemble' or variant_id is None:
+                continue
+            mapping = _metadata_mapping(metadata['simulations'], key)
+            if variant_id in mapping:
+                field.set_property(key, mapping[variant_id])
+                globals.append(key)
+
+    for key in meta2remove(metadata):
+        field.del_property(key, None)
+        while key in globals:
+            globals.remove(key)
 
     return globals
+
+def meta2remove(metadata):
+    """
+    Return the field properties listed in [output] remove_properties
+    (comma or whitespace separated) which should be deleted from output.
+    """
+    if 'output' not in metadata:
+        return []
+    raw_value = metadata['output'].get('remove_properties', '')
+    return [p for p in re.split(r'[\s,]+', _clean_metadata_value(raw_value)) if p]
 
 def build_simulation_name(metadata):
     """ 

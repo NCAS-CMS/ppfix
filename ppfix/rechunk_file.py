@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import cf
 
-from ppfix.chunking import get_nemochunking
+from ppfix.chunking import get_nemochunking, get_umchunking
 from ppfix.utils import meta2attr
 
 
@@ -29,6 +29,8 @@ def rechunk_existing_netcdf(filename, outfilename, metadata, section, kwchoices)
 
     if section in ['model_ocean', 'model_seaice']:
         chunk_algorithm = get_nemochunking
+    elif section == 'model_atmos':
+        chunk_algorithm = get_umchunking
     else:
         raise ValueError(f"Unsupported section '{section}' for rechunking.")
 
