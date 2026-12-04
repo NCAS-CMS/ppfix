@@ -23,6 +23,9 @@ def get_umchunking(field: cf.Field) -> tuple[int, ...]:
         #n1280
         (1920, 2560): (960, 1280),
         (1921, 2560): (961, 1280),
+        #2580
+        (3840, 5120): (768, 1024),
+        (3841, 5120): (769, 1024),
     }
 
     if ending not in umchunking:
