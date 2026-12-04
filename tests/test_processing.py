@@ -129,6 +129,22 @@ def test_assigns_variant_specific_simulation_metadata():
     assert 'creators' in globals
 
 
+def test_removes_properties_listed_in_output_section():
+    field = cf.example_field(1)
+    field.set_property('model', 'u-xx123')
+    field.set_property('institution_id', 'MOHC')
+    meta = metadata()
+    meta['output']['remove_properties'] = 'model, institution_id grid_label, not_present'
+
+    globals = fix_atmosphere.meta2attr(meta, field, 'model_atmos')
+
+    for key in ('model', 'institution_id', 'grid_label'):
+        assert not field.has_property(key)
+        assert key not in globals
+    assert field.get_property('activity-id') == 'HRCM'
+    assert 'remove_properties' not in fix_atmosphere.meta2output(meta)
+
+
 def test_assigns_variant_id_from_simulations_ensemble_mapping():
     field = cf.example_field(1)
 
