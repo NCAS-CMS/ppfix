@@ -9,10 +9,14 @@ INDEX selects the batch of BATCH files from FILELIST to process, so this can
 be run as a job array.
 """
 import argparse
+import ast
 import configparser
 import os
+import sys
 from pathlib import Path
 
+sys.path.insert(0, os.getcwd())
+from fixes import fix  # noqa: E402
 from ppfix.rechunk_file import rechunk_existing_netcdf
 from ppfix.utils import build_simulation_name, meta2output
 
@@ -46,7 +50,9 @@ def main():
     args = parse_args()
     metadata = load_metadata(args.config, args.runid)
     kwchoices = meta2output(metadata)
-    simulation = build_simulation_name(metadata).lower()
+    ensemble = ast.literal_eval(metadata["simulations"]["ensemble"].strip())
+    g = metadata["General"]
+    simulation = f"{g['activity_id']}_{g['experiment']}_{ensemble[args.runid]}".lower()
     args.output.mkdir(parents=True, exist_ok=True)
 
     paths = [p for p in args.filelist.read_text().splitlines() if p.strip()]
@@ -56,7 +62,7 @@ def main():
             print("SKIP exists:", out)
             continue
         tmp = out.with_name(out.name + ".part")
-        rechunk_existing_netcdf(path, tmp, metadata, "model_atmos", kwchoices=kwchoices)
+        rechunk_existing_netcdf(path, tmp, metadata, "model_atmos", kwchoices=kwchoices, fix=fix)
         os.rename(tmp, out)
         print("OK", out)
 

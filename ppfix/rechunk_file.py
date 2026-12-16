@@ -5,13 +5,13 @@ from uuid import uuid4
 import cf
 
 from ppfix.chunking import get_nemochunking, get_umchunking
-from ppfix.utils import meta2attr
+from ppfix.utils import meta2attr, meta2filename
 
 
 def _format_gib(num_bytes: int) -> float:
     return num_bytes / (1024 ** 3)
 
-def rechunk_existing_netcdf(filename, outfilename, metadata, section, kwchoices):
+def rechunk_existing_netcdf(filename, outfilename, metadata, section, kwchoices, fix=None):
     """
     Rechunk an existing netCDF file with the specified properties and chunk sizes.
 
@@ -37,12 +37,15 @@ def rechunk_existing_netcdf(filename, outfilename, metadata, section, kwchoices)
   
     t1 = time.perf_counter()
     fields = cf.read(str(filename))
+    if fix is not None:
+        fields = fix(fields, str(filename))
     tr = time.perf_counter() - t1
     print(f'Time to read [{filename}] took {tr:.2f} seconds')
     tracking_id = str(uuid4())
     ta = time.perf_counter()
     for v in fields:
         globals=meta2attr(metadata, v, section)
+        meta2filename(metadata, v, filename)
         chunks = chunk_algorithm(v)
         if chunks is not None:
             v.nc_set_dataset_chunksizes(tuple(chunks))

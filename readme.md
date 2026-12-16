@@ -21,7 +21,7 @@ The helper is also available as
 `ppfix.fixorography.fix_orography(field, orography_file=...)` and modifies the
 in-memory field, not the source file.
 
-Copy and edit `experiment_configs/n1280o12.conf` for the experiment being processed. Then copy (and rename) `examples/test_postproc.py` to your own project and edit it for directory-based runs.
+Copy and edit `experiment_configs/n1280o12.conf` for the experiment being processed (the options are described in [configuration file documentation](doc/configuration.md)). Then copy (and rename) `examples/test_postproc.py` to your own project and edit it for directory-based runs.
 
 The example shows separate `atmos`, `nemo`, and `sice` directories, but these can be the same. Note that there is an option to replace processed files or only process those which have not yet been procesed.
 
