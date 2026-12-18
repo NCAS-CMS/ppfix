@@ -5,6 +5,7 @@ from uuid import uuid4
 import cf
 
 from ppfix.chunking import get_nemochunking, get_umchunking
+from ppfix.provenance import add_provenance, provenance_libraries
 from ppfix.utils import meta2attr
 
 
@@ -41,8 +42,12 @@ def rechunk_existing_netcdf(filename, outfilename, metadata, section, kwchoices)
     print(f'Time to read [{filename}] took {tr:.2f} seconds')
     tracking_id = str(uuid4())
     ta = time.perf_counter()
+    provenance_packages = provenance_libraries(metadata, section)
     for v in fields:
         globals=meta2attr(metadata, v, section)
+        globals = add_provenance(
+            v, globals, outfilename, libraries=provenance_packages
+        )
         chunks = chunk_algorithm(v)
         if chunks is not None:
             v.nc_set_dataset_chunksizes(tuple(chunks))

@@ -1,4 +1,5 @@
 import configparser
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -78,6 +79,7 @@ def metadata():
         '[model_ocean]\nnominal_resolution = 10 km\n'
         '[model_seaice]\nnominal_resolution = 10 km\n'
         '[model_atmos]\nnominal_resolution = 10 km\n'
+        '[provenance]\natmos = umfive\n'
         '[output]\ncompress = 0\n'
         'single = true\n'
         'dataset_chunks = 8 MiB\n'
@@ -102,6 +104,10 @@ def test_applies_metadata_before_writing_sea_ice_fields():
     assert field.get_property('nominal_resolution') == '10 km'
     assert field.get_property('variant_id') == 'r1i1f1p1'
     assert writes[0][1] == 'output.nc'
+    assert 'provenance' in writes[0][2]['global_attributes']
+    assert field.has_property('provenance')
+    agent = json.loads(field.get_property('provenance'))['agent']['ppfix:software']
+    assert 'ppfix:umfive_version' not in agent
 
 
 def test_rechunks_atmosphere_fields_with_um_chunking():
@@ -192,6 +198,9 @@ def test_forwards_custom_write_kwargs():
     }
     assert write_field.call_args.args[0] is field
     assert write_field.call_args.args[3] == Path('output')
+    assert write_field.call_args.kwargs['provenance_packages'] == [
+        'ppfix', 'cf-python', 'umfive',
+    ]
     fix_orography.assert_called_once_with(
         field, orography_file=fix_atmosphere.OROGRAPHY_FILE
     )
