@@ -21,7 +21,7 @@ The helper is also available as
 `ppfix.fixorography.fix_orography(field, orography_file=...)` and modifies the
 in-memory field, not the source file.
 
-Copy and edit `experiment_configs/n1280o12.conf` for the experiment being processed. Then copy (and rename) `examples/test_postproc.py` to your own project and edit it for directory-based runs.
+Copy and edit `experiment_configs/n1280o12.conf` for the experiment being processed (the options are described in [configuration file documentation](doc/configuration.md)). Then copy (and rename) `examples/test_postproc.py` to your own project and edit it for directory-based runs.
 
 The example shows separate `atmos`, `nemo`, and `sice` directories, but these can be the same. Note that there is an option to replace processed files or only process those which have not yet been procesed.
 
@@ -42,6 +42,17 @@ Fields without a start date also gain their input filename as a suffix to avoid
 collisions between array tasks. Ambiguous names raise an error instead of
 silently dropping or replacing a field. Non-colliding dated filenames retain
 their existing format.
+
+Post-processing provenance
+--------------------------
+
+Each written NetCDF file includes a compact W3C PROV-JSON document in its
+`provenance` global attribute. The document identifies the output and records
+the ppfix and cf-python versions. Optional libraries used by each component
+can be declared in a `[provenance]` section, keyed by component name; their
+versions are recorded only for that component. For example, `atmos = umfive`
+records umfive for atmospheric outputs, while an empty `ocean` or `seaice`
+entry omits it.
 
 Concatenation with provenance ancillaries
 ----------------------------------------

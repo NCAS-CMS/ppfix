@@ -1,4 +1,5 @@
 import ast
+import os
 import re
 
 
@@ -136,3 +137,46 @@ def make_output_file_name(simulation, properties):
         filename = f'{filename[:-3]}__{suffix}.nc'
     filename = filename.lower()
     return filename
+
+def meta2filename(metadata, field, filename):
+    """
+    Set field properties from elements of the source file name.
+
+    The [filename_metadata] section holds a ``template`` such as
+    ``('_', [(0, 'short_name'), (1, 'temp_output')])``: the splitter,
+    followed by (element index, property name) pairs. The file name is
+    taken without its directory and ``.nc`` suffix. An existing property
+    is kept, with a warning if the file name implies a different value.
+    A file name with too few elements raises ValueError.
+    """
+    if 'filename_metadata' not in metadata or 'template' not in metadata['filename_metadata']:
+        return
+
+    template = ast.literal_eval(_clean_metadata_value(metadata['filename_metadata']['template']))
+    try:
+        splitter, pairs = template
+        pairs = [(int(index), str(name)) for index, name in pairs]
+    except (TypeError, ValueError):
+        raise ValueError(
+            "[filename_metadata] template must look like "
+            "('_', [(0, 'short_name'), (1, 'temp_output')])"
+        )
+
+    stem = os.path.basename(str(filename))
+    if stem.endswith('.nc'):
+        stem = stem[:-3]
+    elements = stem.split(splitter)
+
+    for index, name in pairs:
+        try:
+            value = elements[index]
+        except IndexError:
+            raise ValueError(
+                f'{filename}: no element {index} after splitting on {splitter!r}'
+            )
+        existing = field.get_property(name, None)
+        if existing is None:
+            field.set_property(name, value)
+        elif existing != value:
+            print(f'Warning: {filename}: keeping existing {name}={existing!r}, '
+                  f'not {value!r} from the file name')

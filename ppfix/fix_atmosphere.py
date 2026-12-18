@@ -9,6 +9,7 @@ import cf
 from ppfix.chunking import get_umchunking
 from ppfix.fixorography import OROGRAPHY_FILE, fix_orography
 from ppfix.inventory import inspect_field
+from ppfix.provenance import add_provenance, provenance_libraries
 from ppfix.utils import (
     build_simulation_name,
     make_output_file_name,
@@ -110,6 +111,7 @@ def write_field(
     globals: list[str] | None = None,
     write_kwargs: dict[str, Any] | None = None,
     report_timings: bool = False,
+    provenance_packages: list[str] | None = None,
 ) -> None:
     """
     Write a field to a NetCDF file with the specified properties.
@@ -146,6 +148,13 @@ def write_field(
     for k, v in extra_properties.items():
         if v is not None and v !='unknown':
             field.set_property(k, v)
+
+    globals = add_provenance(
+        field,
+        globals,
+        output_path,
+        libraries=provenance_packages or ('ppfix', 'cf-python'),
+    )
 
     if chunk_shape is not None:
         field.nc_set_dataset_chunksizes(chunk_shape)
@@ -261,6 +270,7 @@ def process_atmos(
     output_folder.mkdir(parents=True, exist_ok=True)
 
     write_kwargs = meta2output(metadata)
+    provenance_packages = provenance_libraries(metadata, component)
 
     for f in input_folder.glob('*'):
         # skip existing nemo or sice files or any hidden files
@@ -319,6 +329,7 @@ def process_atmos(
                 globals,
                 write_kwargs=write_kwargs,
                 report_timings=report_timings,
+                provenance_packages=provenance_packages,
             )
             if report_timings:
                 total_field_elapsed = time.perf_counter() - field_started
